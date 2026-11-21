@@ -41,6 +41,7 @@ See [README.md](README.md) for full usage details.
 - Auth: only Telegram user IDs in `TELEGRAM_ALLOWED_USER_IDS` can use commands
 - Date parsing via chrono-node (natural language: "tomorrow 9am", "jan 30 8:00")
 - Daily schedules reschedule themselves after each warmup
+- Automated (scheduled and daily) warmups message Telegram only on failure; successes go to the container log only
 - A daily schedule holds one or more times of day in `daily_schedules.times_of_day` (comma-separated, e.g. `"7:00 AM, 1:00 PM"`); `target_datetime`/`warmup_at` always track the soonest upcoming one, re-armed after each fire
 - `db.ts` migrates the pre-multi-time column (`time_of_day` → `times_of_day`) in place on startup
 - `/workday <start>-<end> [lead]` is sugar over `/daily`: `planWorkday()` in scheduler.ts chains 5-hour windows across the working day (first warmup at `start - (5h - lead)` so `lead` hours remain when work begins, then each next warmup at `previous + 5h + 5min` handover margin), and stores the result as one multi-time daily schedule with `hours_remaining = 5`

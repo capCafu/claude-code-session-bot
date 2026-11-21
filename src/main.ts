@@ -7,27 +7,30 @@ initDb();
 
 const bot = createBot(TELEGRAM_BOT_TOKEN);
 
-setScheduleCallback((schedule, success, error) => {
-  const chatId = ALLOWED_USER_IDS[0];
-  const tag = IS_MULTI_ACCOUNT ? `[${schedule.account}] ` : "";
-  const message = success
-    ? `${tag}Scheduled warmup fired (ID ${schedule.id}). Session started!`
-    : `${tag}Scheduled warmup failed (ID ${schedule.id}): ${error}`;
+// Successful automated warmups are routine, so they only go to the log; the
+// chat hears about failures alone. Failures are logged too, so they stay
+// visible when Telegram itself is unreachable.
+function reportWarmup(kind: string, account: string, id: number, success: boolean, error?: string): void {
+  const tag = IS_MULTI_ACCOUNT ? `[${account}] ` : "";
+  if (success) {
+    console.log(`${tag}${kind} warmup succeeded (ID ${id})`);
+    return;
+  }
+
+  const message = `${tag}${kind} warmup failed (ID ${id}): ${error}`;
+  console.error(message);
   // Telegram can be unreachable; an unhandled rejection here would be noisy.
-  bot.sendMessage(chatId, message).catch((err) => {
-    console.error("Failed to send schedule notification:", err.message);
+  bot.sendMessage(ALLOWED_USER_IDS[0], message).catch((err) => {
+    console.error("Failed to send failure notification:", err.message);
   });
+}
+
+setScheduleCallback((schedule, success, error) => {
+  reportWarmup("Scheduled", schedule.account, schedule.id, success, error);
 });
 
 setDailyScheduleCallback((schedule, success, error) => {
-  const chatId = ALLOWED_USER_IDS[0];
-  const tag = IS_MULTI_ACCOUNT ? `[${schedule.account}] ` : "";
-  const message = success
-    ? `${tag}Daily warmup fired (ID ${schedule.id}). Session started! Next warmup: ${schedule.warmup_at}`
-    : `${tag}Daily warmup failed (ID ${schedule.id}): ${error}`;
-  bot.sendMessage(chatId, message).catch((err) => {
-    console.error("Failed to send daily notification:", err.message);
-  });
+  reportWarmup("Daily", schedule.account, schedule.id, success, error);
 });
 
 restoreSchedules();
